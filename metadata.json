@@ -1,0 +1,6 @@
+{
+  "name": "Âm Sắc Studio",
+  "description": "Kho âm thanh tìm nhạc cụ bằng âm mẫu, AI nhận diện giai điệu, kiểm duyệt nội dung và thống kê truy cập.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
