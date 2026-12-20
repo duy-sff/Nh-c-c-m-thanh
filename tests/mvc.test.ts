@@ -162,14 +162,25 @@ test('WebController resolves auth routes and role-based navigation', () => {
     section: 'auth',
     authMode: 'login',
   });
-  assert.equal(
-    WebController.getNavigationItems(false).some((i) => i.id === 'admin'),
-    false
+  const guestNav = WebController.getNavigationItems(false, false);
+  assert.deepEqual(
+    guestNav.map((i) => i.id),
+    ['home', 'library', 'ai-search', 'compare', 'contribute']
   );
-  assert.equal(
-    WebController.getNavigationItems(true).some((i) => i.id === 'admin'),
-    true
+  assert.equal(guestNav.find((i) => i.id === 'library')?.locked, undefined);
+  assert.equal(guestNav.find((i) => i.id === 'ai-search')?.locked, true);
+  assert.equal(guestNav.find((i) => i.id === 'compare')?.locked, true);
+  assert.equal(guestNav.find((i) => i.id === 'contribute')?.locked, true);
+
+  const userNav = WebController.getNavigationItems(false, true);
+  assert.deepEqual(
+    userNav.map((i) => i.id),
+    ['home', 'library', 'ai-search', 'compare', 'contribute']
   );
+  assert.equal(userNav.every((i) => !i.locked), true);
+
+  const adminNav = WebController.getNavigationItems(true, true).map((i) => i.id);
+  assert.equal(adminNav.includes('admin'), true);
 });
 
 test('AudioStorageService appends download=1 query parameter correctly', () => {

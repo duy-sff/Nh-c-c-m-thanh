@@ -2,19 +2,27 @@
 /** @var string $route */
 /** @var string $pageTitle */
 /** @var array|null $user */
+/** @var bool $isGuest */
+/** @var bool $isRegisteredUser */
 /** @var bool $isAdmin */
 /** @var string $csrf */
 /** @var string|null $flash */
 /** @var string $flashType */
 /** @var string $contentHtml */
 
+$isGuest = $isGuest ?? false;
+$isRegisteredUser = $isRegisteredUser ?? ($user !== null && !$isGuest);
+$lockedForGuest = !$isRegisteredUser && !$isAdmin;
 $navItems = [
-    ['home', 'Trang chủ'],
-    ['library', 'Kho âm thanh'],
-    ['search', 'Nhận diện AI'],
-    ['compare', 'So sánh A/B'],
-    $isAdmin ? ['admin', 'Quản trị'] : ['contribute', 'Đóng góp'],
+    ['home', 'Trang chủ', false],
+    ['library', 'Kho âm thanh', false],
+    ['search', 'Nhận diện AI', $lockedForGuest],
+    ['compare', 'So sánh A/B', $lockedForGuest],
+    ['contribute', 'Đóng góp', $lockedForGuest],
 ];
+if ($isAdmin) {
+    $navItems[] = ['admin', 'Quản trị', false];
+}
 ?><!doctype html>
 <html lang="vi">
 <head>
@@ -31,8 +39,8 @@ $navItems = [
         <span><?= AppHelper::e(AppConfig::APP_NAME) ?></span>
       </a>
       <nav class="nav-d" aria-label="Điều hướng chính">
-        <?php foreach ($navItems as [$id, $lbl]): ?>
-          <a href="<?= AppHelper::e(AppHelper::url($id)) ?>" class="<?= $route === $id ? 'on' : '' ?>"><?= AppHelper::e($lbl) ?></a>
+        <?php foreach ($navItems as [$id, $lbl, $isLocked]): ?>
+          <a href="<?= AppHelper::e(AppHelper::url($id)) ?>" class="<?= $route === $id ? 'on' : '' ?>" <?= $isLocked ? 'title="Đăng nhập hoặc đăng ký tài khoản để sử dụng"' : '' ?>><?= AppHelper::e($lbl) ?><?= $isLocked ? ' 🔒' : '' ?></a>
         <?php endforeach; ?>
       </nav>
       <div>
@@ -40,7 +48,7 @@ $navItems = [
           <form method="post" action="<?= AppHelper::e(AppHelper::url('logout')) ?>" class="inl">
             <input type="hidden" name="csrf_token" value="<?= AppHelper::e($csrf) ?>">
             <button type="submit" class="btn btn-dark btn-sm">
-              <?= AppHelper::e($user['displayName']) ?> (<?= $isAdmin ? 'Admin' : 'Người dùng' ?>) · Đăng xuất
+              <?= AppHelper::e($user['displayName']) ?> (<?= $isAdmin ? 'Admin' : ($isGuest ? 'Khách' : 'Người dùng') ?>) · Đăng xuất
             </button>
           </form>
         <?php else: ?>
@@ -49,8 +57,8 @@ $navItems = [
       </div>
     </div>
     <nav class="nav-m" aria-label="Điều hướng di động">
-      <?php foreach ($navItems as [$id, $lbl]): ?>
-        <a href="<?= AppHelper::e(AppHelper::url($id)) ?>" class="<?= $route === $id ? 'on' : '' ?>"><?= AppHelper::e($lbl) ?></a>
+      <?php foreach ($navItems as [$id, $lbl, $isLocked]): ?>
+        <a href="<?= AppHelper::e(AppHelper::url($id)) ?>" class="<?= $route === $id ? 'on' : '' ?>" <?= $isLocked ? 'title="Đăng nhập hoặc đăng ký tài khoản để sử dụng"' : '' ?>><?= AppHelper::e($lbl) ?><?= $isLocked ? ' 🔒' : '' ?></a>
       <?php endforeach; ?>
     </nav>
   </header>

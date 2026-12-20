@@ -95,8 +95,11 @@ $recentDays = array_slice($daily, 0, 7, true);
             }; ?>
             <tr>
               <td>
-                <strong><?= AppHelper::e($s['title']) ?></strong>
-                <details style="margin-top:4px">
+                <div class="thumb-row">
+                  <img src="<?= AppHelper::e((string) ($s['imageUrl'] ?? SampleRepository::imageForInstrument((string) ($s['instrumentSlug'] ?? $s['instrumentName'] ?? ''), (string) ($s['family'] ?? 'Dây')))) ?>" alt="<?= AppHelper::e($s['instrumentName']) ?>" class="thumb-sm" loading="lazy">
+                  <div>
+                    <strong><?= AppHelper::e($s['title']) ?></strong>
+                    <details style="margin-top:4px">
                   <summary class="tiny">Sửa nhãn</summary>
                   <form method="post" action="<?= AppHelper::e(AppHelper::url('admin')) ?>" class="stack" style="margin-top:6px;min-width:220px">
                     <input type="hidden" name="csrf_token" value="<?= AppHelper::e($csrf) ?>">
@@ -112,6 +115,8 @@ $recentDays = array_slice($daily, 0, 7, true);
                     <button type="submit" class="btn btn-dark btn-sm">Lưu nhãn</button>
                   </form>
                 </details>
+                  </div>
+                </div>
               </td>
               <td><?= AppHelper::e($s['instrumentName']) ?><div class="tiny">Họ <?= AppHelper::e($s['family']) ?></div></td>
               <td class="mono"><?= AppHelper::e($s['pitch']) ?></td>

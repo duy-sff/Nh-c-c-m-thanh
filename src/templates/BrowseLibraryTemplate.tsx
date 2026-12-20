@@ -30,6 +30,7 @@ interface BrowseLibraryTemplateProps {
   isPlaying: boolean;
   sampleAId: string;
   sampleBId: string;
+  canCompare?: boolean;
   failedFamilyImages: Record<string, boolean>;
   onImageError: (family: InstrumentFamily) => void;
   onSearchTermChange: (val: string) => void;
@@ -62,6 +63,7 @@ export function BrowseLibraryTemplate({
   isPlaying,
   sampleAId,
   sampleBId,
+  canCompare = true,
   failedFamilyImages,
   onImageError,
   onSearchTermChange,
@@ -107,7 +109,9 @@ export function BrowseLibraryTemplate({
               Kho âm thanh nhạc cụ ({instrumentGroups.length} nhạc cụ · {totalFilteredNotes} nốt mẫu)
             </h2>
             <p className="text-sm text-slate-600 mt-0.5">
-              Mỗi khung là một loại nhạc cụ chính. Chọn trực tiếp các nốt bên trong từng khung để nghe thử, so sánh A/B hoặc tải tệp WAV.
+              {canCompare
+                ? 'Mỗi khung là một loại nhạc cụ chính. Chọn trực tiếp các nốt bên trong từng khung để nghe thử, so sánh A/B hoặc tải tệp WAV.'
+                : 'Tài khoản Khách có thể duyệt và nghe toàn bộ nốt mẫu. Đăng nhập tài khoản để dùng So sánh A/B, Nhận diện AI, Đánh giá và Đóng góp.'}
             </p>
           </div>
 
@@ -411,30 +415,34 @@ export function BrowseLibraryTemplate({
                     )}
 
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onSelectA(activeNote.id)}
-                          className={`px-2 py-1 rounded border transition-colors ${
-                            sampleAId === activeNote.id
-                              ? 'border-amber-700 bg-amber-50 text-amber-900 font-medium'
-                              : 'border-slate-200 text-slate-600 hover:bg-slate-100'
-                          }`}
-                        >
-                          Chọn A
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onSelectB(activeNote.id)}
-                          className={`px-2 py-1 rounded border transition-colors ${
-                            sampleBId === activeNote.id
-                              ? 'border-amber-700 bg-amber-50 text-amber-900 font-medium'
-                              : 'border-slate-200 text-slate-600 hover:bg-slate-100'
-                          }`}
-                        >
-                          Chọn B
-                        </button>
-                      </div>
+                      {canCompare ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onSelectA(activeNote.id)}
+                            className={`px-2 py-1 rounded border transition-colors ${
+                              sampleAId === activeNote.id
+                                ? 'border-amber-700 bg-amber-50 text-amber-900 font-medium'
+                                : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            Chọn A
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onSelectB(activeNote.id)}
+                            className={`px-2 py-1 rounded border transition-colors ${
+                              sampleBId === activeNote.id
+                                ? 'border-amber-700 bg-amber-50 text-amber-900 font-medium'
+                                : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            Chọn B
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-500">Chế độ Khách: nghe &amp; xem</span>
+                      )}
 
                       <div className="flex items-center gap-1.5">
                         <button

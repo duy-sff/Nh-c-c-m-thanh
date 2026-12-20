@@ -760,6 +760,9 @@ export function AuthPage({
                   <span>{submittingAction === 'guest' ? 'Đang vào...' : 'Khách'}</span>
                 </button>
               </div>
+              <p className="text-[11px] text-center text-slate-500">
+                Vào nhanh với tư cách <strong>Khách</strong>: chỉ xem và nghe kho âm thanh (không dùng Nhận diện AI, So sánh A/B, Đánh giá &amp; Đóng góp).
+              </p>
 
               <p className="text-xs text-center text-slate-500 pt-1">
                 {mode === 'login' ? (

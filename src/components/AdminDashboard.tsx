@@ -24,7 +24,7 @@ import type {
   SoundSample,
   UserProfile,
 } from '../types.ts';
-import { FAMILY_IMAGE_MAP, INSTRUMENT_FAMILIES } from '../data/seedCatalog.ts';
+import { getInstrumentImage, INSTRUMENT_FAMILIES } from '../data/seedCatalog.ts';
 
 interface AdminDashboardProps {
   isAdmin: boolean;
@@ -535,7 +535,7 @@ export function AdminDashboard({
                           0{idx + 1}.
                         </span>
                         <img
-                          src={FAMILY_IMAGE_MAP[s.family]}
+                          src={getInstrumentImage(s.instrumentName, s.family)}
                           alt={s.instrumentName}
                           referrerPolicy="no-referrer"
                           className="w-9 h-9 rounded-md object-cover shrink-0 border border-slate-200"
@@ -788,7 +788,7 @@ export function AdminDashboard({
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <img
-                            src={FAMILY_IMAGE_MAP[s.family]}
+                            src={getInstrumentImage(s.instrumentName, s.family)}
                             alt={s.instrumentName}
                             referrerPolicy="no-referrer"
                             className="w-9 h-9 rounded-md object-cover shrink-0 border border-slate-200"

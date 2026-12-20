@@ -1,7 +1,9 @@
+<?php $aiBanner = AppHelper::asset('images/instrument_wind_1797564712568.jpg'); ?>
 <section class="card stack">
-  <div>
-    <h1 style="margin:0">Tìm và nhận diện giai điệu / nhạc cụ từ một nốt</h1>
-    <p class="muted small" style="margin:4px 0 0">Tải tệp âm thanh nốt đơn ngắn (&le; 5 giây; WAV, MP3, OGG, M4A, WEBM, FLAC). Cấu hình <code>GEMINI_API_KEY</code> trong file <code>.env</code> để kích hoạt AI.</p>
+  <div class="page-banner" style="background-image:linear-gradient(105deg,rgba(15,23,42,.92),rgba(15,23,42,.55)),url('<?= AppHelper::e($aiBanner) ?>')">
+    <span class="eyebrow" style="color:#fbbf24">Phân tích âm sắc &amp; cao độ</span>
+    <h1>Tìm và nhận diện giai điệu / nhạc cụ từ một nốt</h1>
+    <p>Tải tệp âm thanh nốt đơn ngắn (&le; 5 giây; WAV, MP3, OGG, M4A, WEBM, FLAC). Cấu hình <code>GEMINI_API_KEY</code> trong file <code>.env</code> để kích hoạt AI.</p>
   </div>
 
   <label class="fld">

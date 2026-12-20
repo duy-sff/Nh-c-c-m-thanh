@@ -19,10 +19,22 @@ final class AuthController
         return is_array($u) ? $u : null;
     }
 
+    public function isGuest(): bool
+    {
+        $u = $this->currentUser();
+        return $u !== null && (($u['role'] ?? '') === 'guest' || ($u['provider'] ?? '') === 'guest');
+    }
+
+    public function isRegisteredUser(): bool
+    {
+        $u = $this->currentUser();
+        return $u !== null && !$this->isGuest();
+    }
+
     public function isAdmin(): bool
     {
         $u = $this->currentUser();
-        return $u !== null && ($u['role'] ?? '') === 'admin';
+        return $this->isRegisteredUser() && ($u['role'] ?? '') === 'admin';
     }
 
     public function handleAuthPage(string $mode): void
@@ -40,7 +52,7 @@ final class AuthController
                         'id' => 'guest_' . bin2hex(random_bytes(4)),
                         'displayName' => 'Khách trải nghiệm',
                         'email' => '',
-                        'role' => 'user',
+                        'role' => 'guest',
                         'provider' => 'guest',
                     ];
                     AppHelper::redirect(AppHelper::url('home'));

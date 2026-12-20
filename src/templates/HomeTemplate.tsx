@@ -1,4 +1,4 @@
-import { ArrowRight, AudioWaveform, Music2 } from 'lucide-react';
+import { ArrowRight, AudioWaveform, Lock, Music2 } from 'lucide-react';
 import {
   FAMILY_IMAGE_MAP,
   HERO_STUDIO_IMAGE,
@@ -55,20 +55,30 @@ export function HomeTemplate({
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => onNavigate('ai-search')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-amber-700 text-white rounded-lg hover:bg-amber-800 transition-colors whitespace-nowrap"
-            >
-              <AudioWaveform className="w-4 h-4" />
-              Tải âm mẫu &amp; Nhận diện AI
-            </button>
-            <button
-              type="button"
               onClick={() => onNavigate('library')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-white border border-slate-300 text-slate-900 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-amber-700 text-white rounded-lg hover:bg-amber-800 transition-colors whitespace-nowrap"
             >
               Mở kho âm thanh
               <ArrowRight className="w-4 h-4" />
             </button>
+            {isSignedIn ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('ai-search')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-white border border-slate-300 text-slate-900 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap"
+              >
+                <AudioWaveform className="w-4 h-4" />
+                Tải âm mẫu &amp; Nhận diện AI
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenRegister}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-white border border-slate-300 text-slate-900 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap"
+              >
+                Đăng ký để dùng AI &amp; So sánh A/B
+              </button>
+            )}
           </div>
         </div>
 
@@ -160,55 +170,81 @@ export function HomeTemplate({
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4">
           <div className="space-y-1.5">
-            <h3 className="text-base font-semibold text-slate-900">Nhận diện giai điệu AI</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-slate-900">Nhận diện giai điệu AI</h3>
+              {!isSignedIn && (
+                <Lock className="w-4 h-4 text-slate-400 shrink-0" aria-label="Cần đăng nhập" />
+              )}
+            </div>
             <p className="text-sm text-slate-600">
               Tải lên file âm thanh hoặc ghi âm nốt nhạc để AI xác định nhạc cụ và đối chiếu kho mẫu.
             </p>
+            {!isSignedIn && (
+              <p className="text-xs text-amber-800 font-medium pt-1">
+                Cần đăng nhập tài khoản để sử dụng tính năng này.
+              </p>
+            )}
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('ai-search')}
+            onClick={() => (isSignedIn ? onNavigate('ai-search') : onOpenRegister())}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-800 hover:text-amber-900"
           >
-            Mở trang Nhận diện AI
+            {isSignedIn ? 'Mở trang Nhận diện AI' : 'Đăng nhập / Đăng ký để mở'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4">
           <div className="space-y-1.5">
-            <h3 className="text-base font-semibold text-slate-900">So sánh âm sắc A/B</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-slate-900">So sánh âm sắc A/B</h3>
+              {!isSignedIn && (
+                <Lock className="w-4 h-4 text-slate-400 shrink-0" aria-label="Cần đăng nhập" />
+              )}
+            </div>
             <p className="text-sm text-slate-600">
               Chọn hai mẫu bất kỳ (hoặc tải tệp ngoài) để nghe đối chiếu trực tiếp hoặc phát nối tiếp.
             </p>
+            {!isSignedIn && (
+              <p className="text-xs text-amber-800 font-medium pt-1">
+                Cần đăng nhập tài khoản để sử dụng tính năng này.
+              </p>
+            )}
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('compare')}
+            onClick={() => (isSignedIn ? onNavigate('compare') : onOpenRegister())}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-800 hover:text-amber-900"
           >
-            Mở trang So sánh A/B
+            {isSignedIn ? 'Mở trang So sánh A/B' : 'Đăng nhập / Đăng ký để mở'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4">
           <div className="space-y-1.5">
-            <h3 className="text-base font-semibold text-slate-900">
-              {isSignedIn ? 'Đóng góp âm mẫu mới' : 'Tài khoản & Cộng đồng'}
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-slate-900">Đóng góp âm mẫu mới</h3>
+              {!isSignedIn && (
+                <Lock className="w-4 h-4 text-slate-400 shrink-0" aria-label="Cần đăng nhập" />
+              )}
+            </div>
             <p className="text-sm text-slate-600">
-              {isSignedIn
-                ? 'Tải lên mẫu thu của bạn để chia sẻ cùng cộng đồng và đánh giá chất lượng âm thanh.'
-                : 'Đăng nhập hoặc đăng ký hồ sơ để bình luận, chấm sao chất lượng và đóng góp mẫu.'}
+              Tải lên mẫu thu của bạn để chia sẻ cùng cộng đồng và đánh giá chất lượng âm thanh.
             </p>
+            {!isSignedIn && (
+              <p className="text-xs text-amber-800 font-medium pt-1">
+                Cần đăng nhập tài khoản để sử dụng tính năng này.
+              </p>
+            )}
           </div>
           <button
             type="button"
             onClick={() => (isSignedIn ? onNavigate('contribute') : onOpenRegister())}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-800 hover:text-amber-900"
           >
-            {isSignedIn ? 'Đi tới trang Đóng góp' : 'Đăng nhập / Đăng ký'}
+            {isSignedIn ? 'Đi tới trang Đóng góp' : 'Đăng nhập / Đăng ký để mở'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

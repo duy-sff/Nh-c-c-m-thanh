@@ -1,15 +1,27 @@
 <?php
 /** @var array|null $user */
+/** @var bool $isRegisteredUser */
 /** @var bool $isAdmin */
 /** @var string $csrf */
+$isRegisteredUser = $isRegisteredUser ?? false;
+$contribBanner = AppHelper::asset('images/instrument_traditional_1797564714345.jpg');
 ?>
 <section class="card stack">
-  <div>
-    <h1 style="margin:0">Đóng góp âm mẫu mới</h1>
-    <p class="muted small" style="margin:4px 0 0"><?= $isAdmin ? 'Mẫu do Admin thêm sẽ được công bố ngay trên kho.' : 'Mẫu đóng góp sẽ ở trạng thái chờ duyệt cho đến khi Admin kiểm duyệt.' ?></p>
+  <div class="page-banner" style="background-image:linear-gradient(105deg,rgba(15,23,42,.92),rgba(15,23,42,.55)),url('<?= AppHelper::e($contribBanner) ?>')">
+    <span class="eyebrow" style="color:#fbbf24">Cộng đồng nhạc cụ Việt Nam</span>
+    <h1>Đóng góp âm mẫu mới</h1>
+    <p><?= $isAdmin ? 'Mẫu do Admin thêm sẽ được công bố ngay trên kho.' : 'Mẫu đóng góp sẽ ở trạng thái chờ duyệt cho đến khi Admin kiểm duyệt.' ?></p>
   </div>
-  <?php if ($user === null): ?>
-    <div class="alert">Vui lòng <a href="<?= AppHelper::e(AppHelper::url('login')) ?>" style="color:#b45309;font-weight:600">đăng nhập</a> hoặc <a href="<?= AppHelper::e(AppHelper::url('register')) ?>" style="color:#b45309;font-weight:600">đăng ký</a> trước khi đóng góp mẫu.</div>
+  <div class="fam-strip" aria-label="Các họ nhạc cụ hỗ trợ">
+    <?php foreach (AppConfig::FAMILIES as $fam): ?>
+      <div class="fam-tile">
+        <img src="<?= AppHelper::e(SampleRepository::imageForFamily($fam)) ?>" alt="Họ <?= AppHelper::e($fam) ?>" loading="lazy">
+        <span>Họ <?= AppHelper::e($fam) ?></span>
+      </div>
+    <?php endforeach; ?>
+  </div>
+  <?php if (!$isRegisteredUser): ?>
+    <div class="alert">Chế độ Khách chỉ xem và nghe. Vui lòng <a href="<?= AppHelper::e(AppHelper::url('login')) ?>" style="color:#b45309;font-weight:600">đăng nhập</a> hoặc <a href="<?= AppHelper::e(AppHelper::url('register')) ?>" style="color:#b45309;font-weight:600">đăng ký</a> trước khi đóng góp mẫu.</div>
   <?php else: ?>
     <form method="post" action="<?= AppHelper::e(AppHelper::url('contribute')) ?>" enctype="multipart/form-data" class="stack">
       <input type="hidden" name="csrf_token" value="<?= AppHelper::e($csrf) ?>">

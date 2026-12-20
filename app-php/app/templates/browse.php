@@ -6,7 +6,9 @@
 /** @var string $pitchFilter */
 /** @var CommentModel $commentsModel */
 /** @var array|null $user */
+/** @var bool $isRegisteredUser */
 /** @var string $csrf */
+$isRegisteredUser = $isRegisteredUser ?? false;
 ?>
 <section class="sec">
   <div class="sec-h">
@@ -103,7 +105,7 @@
           <details>
             <summary>Đánh giá &amp; Bình luận (<?= count($cmts) ?>)</summary>
             <div class="stack" style="margin-top:10px">
-              <?php if ($user !== null): ?>
+              <?php if ($isRegisteredUser): ?>
                 <form method="post" action="<?= AppHelper::e(AppHelper::url('library')) ?>" class="stack">
                   <input type="hidden" name="csrf_token" value="<?= AppHelper::e($csrf) ?>">
                   <input type="hidden" name="action" value="submit_comment">
@@ -135,7 +137,7 @@
                   <button type="submit" class="btn btn-amber btn-sm">Gửi đánh giá</button>
                 </form>
               <?php else: ?>
-                <p class="small muted" style="margin:0">Vui lòng <a href="<?= AppHelper::e(AppHelper::url('login')) ?>" style="color:#b45309;font-weight:600">đăng nhập</a> để gửi đánh giá và bình luận.</p>
+                <p class="small muted" style="margin:0">Chế độ Khách chỉ xem và nghe. Vui lòng <a href="<?= AppHelper::e(AppHelper::url('login')) ?>" style="color:#b45309;font-weight:600">đăng nhập tài khoản</a> để gửi đánh giá và bình luận.</p>
               <?php endif; ?>
               <?php if (empty($cmts)): ?>
                 <p class="small muted" style="margin:0">Chưa có bình luận nào cho mẫu này.</p>

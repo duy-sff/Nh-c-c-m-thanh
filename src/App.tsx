@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
   collection,
@@ -70,12 +71,16 @@ export default function App() {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const isSignedIn = Boolean(firebaseUser);
-  const isAdmin = UserModel.isAdminAccount({
-    profile: userProfile,
-    email: firebaseUser?.email,
-    emailVerified: firebaseUser?.emailVerified,
-    bootstrappedAdminEmail: BOOTSTRAPPED_ADMIN_EMAIL,
-  });
+  const isGuest = Boolean(firebaseUser?.isAnonymous);
+  const isRegisteredUser = Boolean(firebaseUser && !firebaseUser.isAnonymous);
+  const isAdmin =
+    isRegisteredUser &&
+    UserModel.isAdminAccount({
+      profile: userProfile,
+      email: firebaseUser?.email,
+      emailVerified: firebaseUser?.emailVerified,
+      bootstrappedAdminEmail: BOOTSTRAPPED_ADMIN_EMAIL,
+    });
 
   // Data collections
   const [samples, setSamples] = useState<SoundSample[]>(SEED_SAMPLES);
@@ -532,7 +537,12 @@ export default function App() {
 
   const handleSignOut = async () => {
     await AuthController.logout();
-    if (activeSection === 'admin') {
+    if (
+      activeSection === 'admin' ||
+      activeSection === 'ai-search' ||
+      activeSection === 'compare' ||
+      activeSection === 'contribute'
+    ) {
       navigateToSection('home');
     }
   };
@@ -723,7 +733,7 @@ export default function App() {
     license: string;
     status?: SampleStatus;
   }) => {
-    if (!firebaseUser) return;
+    if (!firebaseUser || !isRegisteredUser) return;
     const id = `smp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const targetStatus: SampleStatus = isAdmin ? payload.status || 'published' : 'pending';
     const newDoc = {
@@ -809,7 +819,7 @@ export default function App() {
     qualityTag: QualityTag;
     content: string;
   }) => {
-    if (!firebaseUser) return;
+    if (!firebaseUser || !isRegisteredUser) return;
     const commentId = `cmt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const authorName = userProfile?.displayName || firebaseUser.displayName || 'Thành viên';
 
@@ -912,7 +922,7 @@ export default function App() {
     predictedFamily: string;
     reason: string;
   }) => {
-    if (!firebaseUser) return;
+    if (!firebaseUser || !isRegisteredUser) return;
     const fbId = `fb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     try {
       await setDoc(doc(db, 'feedback', fbId), {
@@ -994,7 +1004,10 @@ export default function App() {
     [samples, selectedDetailSampleId]
   );
 
-  const navItems = useMemo(() => WebController.getNavigationItems(isAdmin), [isAdmin]);
+  const navItems = useMemo(
+    () => WebController.getNavigationItems(isAdmin, isRegisteredUser),
+    [isAdmin, isRegisteredUser]
+  );
 
   // Render Login / Registration as a completely standalone full-screen page via AuthTemplate
   if (activeSection === 'auth') {
@@ -1032,6 +1045,7 @@ export default function App() {
         navItems={navItems}
         authReady={authReady}
         isSignedIn={isSignedIn}
+        isGuest={isGuest}
         isAdmin={isAdmin}
         displayName={
           userProfile?.displayName ||
@@ -1054,7 +1068,7 @@ export default function App() {
         {activeSection === 'home' && (
           <HomeTemplate
             publishedSamples={publishedSamples}
-            isSignedIn={isSignedIn}
+            isSignedIn={isRegisteredUser}
             heroImgFailed={heroImgFailed}
             failedFamilyImages={failedFamilyImages}
             onHeroImgError={() => setHeroImgFailed(true)}
@@ -1082,6 +1096,7 @@ export default function App() {
             isPlaying={isPlaying}
             sampleAId={sampleAId}
             sampleBId={sampleBId}
+            canCompare={isRegisteredUser}
             failedFamilyImages={failedFamilyImages}
             onImageError={(fam) => setFailedFamilyImages((prev) => ({ ...prev, [fam]: true }))}
             onSearchTermChange={setSearchTerm}
@@ -1095,11 +1110,19 @@ export default function App() {
             onPlaySample={(s) => playSample(s)}
             onStopPlayback={stopPlayback}
             onSelectA={(id) => {
+              if (!isRegisteredUser) {
+                openAuthPage('login');
+                return;
+              }
               setCompareModeA('library');
               setSampleAId(id);
               setActiveSection('compare');
             }}
             onSelectB={(id) => {
+              if (!isRegisteredUser) {
+                openAuthPage('login');
+                return;
+              }
               setCompareModeB('library');
               setSampleBId(id);
               setActiveSection('compare');
@@ -1109,8 +1132,57 @@ export default function App() {
           />
         )}
 
-        {/* PAGE 3: AI MELODY & SAMPLE SEARCH */}
-        {activeSection === 'ai-search' && (
+        {/* LOCKED GATE FOR GUEST / UNAUTHENTICATED USERS */}
+        {!isRegisteredUser &&
+          (activeSection === 'ai-search' ||
+            activeSection === 'compare' ||
+            activeSection === 'contribute') && (
+            <section className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center max-w-2xl mx-auto space-y-5">
+              <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center mx-auto">
+                <Lock className="w-6 h-6" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-xl font-bold text-slate-900">
+                  {activeSection === 'ai-search'
+                    ? 'Nhận diện giai điệu AI dành cho thành viên đã đăng nhập'
+                    : activeSection === 'compare'
+                      ? 'So sánh âm sắc A/B dành cho thành viên đã đăng nhập'
+                      : 'Đóng góp âm mẫu dành cho thành viên đã đăng nhập'}
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {isGuest
+                    ? 'Bạn đang truy cập bằng tài khoản Khách nên chỉ có quyền xem và nghe kho âm thanh. Vui lòng đăng nhập hoặc đăng ký tài khoản (Email, Google hoặc GitHub) để mở khóa tính năng này.'
+                    : 'Tài khoản Khách chỉ có quyền xem và nghe kho âm thanh. Vui lòng đăng nhập hoặc đăng ký tài khoản (Email, Google hoặc GitHub) để sử dụng Nhận diện AI, So sánh A/B, Đánh giá và Đóng góp.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => openAuthPage('login')}
+                  className="px-5 py-2.5 text-sm font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors"
+                >
+                  Đăng nhập tài khoản
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthPage('register')}
+                  className="px-5 py-2.5 text-sm font-semibold bg-amber-700 text-white rounded-lg hover:bg-amber-800 transition-colors"
+                >
+                  Đăng ký mới
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToSection('library')}
+                  className="px-5 py-2.5 text-sm font-medium bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-slate-50 transition-colors"
+                >
+                  Mở Kho âm thanh
+                </button>
+              </div>
+            </section>
+          )}
+
+        {/* PAGE 3: AI MELODY & SAMPLE SEARCH (Registered users & Admin only) */}
+        {activeSection === 'ai-search' && isRegisteredUser && (
           <SearchTemplate
             samples={samples}
             activeSampleId={activeSampleId}
@@ -1126,13 +1198,13 @@ export default function App() {
               trackServerEvent('ai_search');
               fetchAnalyticsSummary();
             }}
-            isSignedIn={isSignedIn}
+            isSignedIn={isRegisteredUser}
             onRequestSignIn={() => openAuthPage('login')}
           />
         )}
 
-        {/* PAGE 4: A/B COMPARE STUDIO */}
-        {activeSection === 'compare' && (
+        {/* PAGE 4: A/B COMPARE STUDIO (Registered users & Admin only) */}
+        {activeSection === 'compare' && isRegisteredUser && (
           <CompareTemplate
             samples={publishedSamples}
             sampleAId={sampleAId}
@@ -1156,10 +1228,10 @@ export default function App() {
           />
         )}
 
-        {/* PAGE 5: USER CONTRIBUTE */}
-        {activeSection === 'contribute' && (
+        {/* PAGE 5: USER CONTRIBUTE (Registered users & Admin only) */}
+        {activeSection === 'contribute' && isRegisteredUser && (
           <ContributeTemplate
-            isSignedIn={isSignedIn}
+            isSignedIn={isRegisteredUser}
             isAdmin={isAdmin}
             userSamples={userContributedSamples}
             onRequestSignIn={() => openAuthPage('login')}
@@ -1202,7 +1274,7 @@ export default function App() {
         comments={comments}
         activeSampleId={activeSampleId}
         isPlaying={isPlaying}
-        isSignedIn={isSignedIn}
+        isSignedIn={isRegisteredUser}
         onClose={() => setSelectedDetailSampleId(null)}
         onPlaySample={(s) => playSample(s)}
         onStopPlayback={stopPlayback}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertCircle, LogIn, LogOut, Square, Volume2 } from 'lucide-react';
+import { AlertCircle, Lock, LogIn, LogOut, Square, Volume2 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo.tsx';
 import type { ActiveSection, NavItem } from '../Controllers/WebController.ts';
 
@@ -9,6 +9,7 @@ interface LayoutTemplateProps {
   navItems: NavItem[];
   authReady: boolean;
   isSignedIn: boolean;
+  isGuest?: boolean;
   isAdmin: boolean;
   displayName?: string;
   authError: string | null;
@@ -33,6 +34,7 @@ export function LayoutTemplate({
   navItems,
   authReady,
   isSignedIn,
+  isGuest = false,
   isAdmin,
   displayName,
   authError,
@@ -74,13 +76,19 @@ export function LayoutTemplate({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                title={item.locked ? 'Đăng nhập hoặc đăng ký tài khoản để sử dụng' : undefined}
+                className={`inline-flex items-center gap-1 py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
                   activeSection === item.id
                     ? 'text-slate-900 border-amber-700'
-                    : 'border-transparent hover:text-slate-900'
+                    : item.locked
+                      ? 'border-transparent text-slate-500 hover:text-slate-900'
+                      : 'border-transparent hover:text-slate-900'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.locked && (
+                  <Lock className="w-3 h-3 text-amber-700/80 shrink-0" aria-label="Cần đăng nhập" />
+                )}
               </button>
             ))}
           </nav>
@@ -97,11 +105,13 @@ export function LayoutTemplate({
                 title={
                   isAdmin
                     ? 'Tài khoản Quản trị viên — Nhấn để đăng xuất'
-                    : 'Tài khoản Người dùng — Nhấn để đăng xuất'
+                    : isGuest
+                      ? 'Tài khoản Khách (chỉ xem & nghe kho âm thanh) — Nhấn để thoát'
+                      : 'Tài khoản Người dùng — Nhấn để đăng xuất'
                 }
               >
                 <span className="max-w-[115px] sm:max-w-[150px] truncate">
-                  {displayName} ({isAdmin ? 'Admin' : 'Người dùng'})
+                  {displayName} ({isAdmin ? 'Admin' : isGuest ? 'Khách' : 'Người dùng'})
                 </span>
                 <LogOut className="w-3.5 h-3.5 shrink-0" />
               </button>
@@ -128,13 +138,19 @@ export function LayoutTemplate({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              className={`px-3 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+              title={item.locked ? 'Đăng nhập hoặc đăng ký tài khoản để sử dụng' : undefined}
+              className={`inline-flex items-center gap-1 px-3 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                 activeSection === item.id
                   ? 'text-slate-900 border-amber-700'
-                  : 'text-slate-600 border-transparent hover:text-slate-900'
+                  : item.locked
+                    ? 'text-slate-500 border-transparent hover:text-slate-900'
+                    : 'text-slate-600 border-transparent hover:text-slate-900'
               }`}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {item.locked && (
+                <Lock className="w-3 h-3 text-amber-700/80 shrink-0" aria-label="Cần đăng nhập" />
+              )}
             </button>
           ))}
         </nav>

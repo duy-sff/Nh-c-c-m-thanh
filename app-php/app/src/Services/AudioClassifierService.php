@@ -216,6 +216,16 @@ final class AudioClassifierService
                 $picked[(string) $c['id']] = $c;
             }
         }
-        return array_values($picked);
+        $out = [];
+        foreach (array_values($picked) as $item) {
+            if (empty($item['imageUrl'])) {
+                $item['imageUrl'] = SampleRepository::imageForInstrument(
+                    (string) ($item['instrumentSlug'] ?? $item['instrumentName'] ?? ''),
+                    (string) ($item['family'] ?? 'Dây')
+                );
+            }
+            $out[] = $item;
+        }
+        return $out;
     }
 }

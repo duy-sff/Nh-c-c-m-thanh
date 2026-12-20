@@ -98,3 +98,20 @@ th{font-size:12px;color:var(--muted);font-weight:600;background:#f8fafc}
 .chk input{width:auto;margin-top:3px}
 .divr{text-align:center;font-size:12px;color:var(--muted);border-top:1px solid var(--border);margin-top:4px}
 .divr span{background:#fff;padding:0 10px;position:relative;top:-10px}
+/* Studio banners, thumbnails & Guest locked card */
+.page-banner{position:relative;border-radius:12px;overflow:hidden;min-height:140px;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;color:#fff}
+.page-banner h1{margin:4px 0 0;font-size:clamp(20px,3vw,26px);color:#fff}
+.page-banner p{margin:4px 0 0;font-size:13px;color:#e2e8f0;max-width:680px}
+.fam-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.fam-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fam-tile{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:16/10;background:#0f172a}
+.fam-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.fam-tile span{position:absolute;inset:auto 0 0 0;padding:4px 8px;font-size:11px;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(15,23,42,.88))}
+.thumb-sm{width:44px;height:44px;border-radius:8px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;background:#0f172a}
+.thumb-row{display:flex;align-items:center;gap:10px;min-width:0}
+.ab-preview{width:100%;height:140px;border-radius:10px;object-fit:cover;border:1px solid var(--border);background:#0f172a;display:block}
+.locked-card{padding:0;overflow:hidden;max-width:680px;margin:0 auto;text-align:center}
+.locked-banner{width:100%;height:150px;object-fit:cover;display:block}
+.locked-body{padding:24px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.lock-ico{width:46px;height:46px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;display:flex;align-items:center;justify-content:center;font-size:20px}
+.auth-left-photo{background-size:cover;background-position:center;position:relative}

@@ -4,6 +4,7 @@
 /** @var bool $showFirstAdmin */
 /** @var string $csrf */
 $isRegister = $authMode === 'register';
+$authHero = AppHelper::asset('images/hero_acoustic_studio_1797564713508.jpg');
 ?><!doctype html>
 <html lang="vi">
 <head>
@@ -14,7 +15,7 @@ $isRegister = $authMode === 'register';
 </head>
 <body class="auth-bg" data-csrf="<?= AppHelper::e($csrf) ?>">
   <div class="auth-shell">
-    <aside class="auth-left">
+    <aside class="auth-left auth-left-photo" style="background-image:linear-gradient(160deg,rgba(15,23,42,.88),rgba(15,23,42,.72)),url('<?= AppHelper::e($authHero) ?>')">
       <div class="sec-h">
         <a href="<?= AppHelper::e(AppHelper::url('home')) ?>" class="back">← Về trang chủ</a>
         <strong>♪ <?= AppHelper::e(AppConfig::APP_NAME) ?></strong>
@@ -95,6 +96,9 @@ $isRegister = $authMode === 'register';
           <input type="hidden" name="action" value="guest">
           <button type="submit" class="btn btn-out btn-full">Vào nhanh với tư cách Khách</button>
         </form>
+        <p class="tiny" style="text-align:center;margin:0">
+          Chế độ <strong>Khách</strong> chỉ xem và nghe kho âm thanh (không dùng Nhận diện AI, So sánh A/B, Đánh giá &amp; Đóng góp).
+        </p>
         <p class="small muted" style="text-align:center;margin:0">
           <?php if (!$isRegister): ?>
             Chưa có tài khoản? <a href="<?= AppHelper::e(AppHelper::url('register')) ?>" style="color:#b45309;font-weight:600">Đăng ký ngay</a>

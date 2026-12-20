@@ -8,6 +8,7 @@ require_once $rootDir . '/src/Models/SampleRepository.php';
 require_once $rootDir . '/src/Models/CommentModel.php';
 require_once $rootDir . '/src/Models/FeedbackModel.php';
 require_once $rootDir . '/src/Models/UserModel.php';
+require_once $rootDir . '/src/Controllers/AuthController.php';
 require_once $rootDir . '/src/Services/AudioStorageService.php';
 
 $tmpDir = rtrim(sys_get_temp_dir(), '/\\') . '/amsac_php_test_' . bin2hex(random_bytes(4));
@@ -76,6 +77,15 @@ $users->create([
 $found = $users->findByEmail('tester@example.com');
 $assert('UserModel: password_hash & password_verify', $found !== null && password_verify('Secret123', (string) ($found['passwordHash'] ?? '')), 'verified');
 $assert('UserModel: sanitize ẩn passwordHash', !array_key_exists('passwordHash', $users->sanitize($found ?? [])), 'clean');
+
+$authTest = new AuthController($users, $rootDir . '/templates');
+$_SESSION['user'] = ['id' => 'g1', 'role' => 'guest', 'provider' => 'guest'];
+$assert('AuthController: Khách bị chặn isRegisteredUser & isAdmin', $authTest->isGuest() && !$authTest->isRegisteredUser() && !$authTest->isAdmin(), 'guest_only');
+$_SESSION['user'] = ['id' => 'u1', 'role' => 'user', 'provider' => 'email'];
+$assert('AuthController: Người dùng đăng nhập mở khóa tính năng nhưng không là Admin', !$authTest->isGuest() && $authTest->isRegisteredUser() && !$authTest->isAdmin(), 'user_ok');
+$_SESSION['user'] = ['id' => 'a1', 'role' => 'admin', 'provider' => 'email'];
+$assert('AuthController: Admin có toàn quyền', $authTest->isRegisteredUser() && $authTest->isAdmin(), 'admin_ok');
+$_SESSION = [];
 
 $cleanup = static function (string $dir) use (&$cleanup): void {
     if (!is_dir($dir)) {

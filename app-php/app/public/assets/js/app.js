@@ -164,6 +164,16 @@
         extName[slot] = f.name;
       });
     }
+    const sel = document.getElementById('ab-sel-' + slot);
+    const prevImg = document.getElementById('ab-img-' + slot);
+    if (sel && prevImg) {
+      const syncImg = () => {
+        const opt = sel.options[sel.selectedIndex];
+        if (opt && opt.dataset.img) prevImg.src = opt.dataset.img;
+      };
+      sel.addEventListener('change', syncImg);
+      syncImg();
+    }
     const playBtn = document.getElementById('ab-p-' + slot);
     if (playBtn) {
       playBtn.addEventListener('click', () => {
@@ -221,9 +231,12 @@
     }
     aiMatches.innerHTML = list.map((m) => (
       '<article class="cmt meta">' +
-        '<div>' +
-          '<strong>' + escapeHtml(m.title) + '</strong>' +
-          '<div class="tiny">Họ ' + escapeHtml(m.family) + ' · Cao độ ' + escapeHtml(m.pitch) + ' (' + escapeHtml(m.frequencyHz) + ' Hz) · Nguồn: ' + escapeHtml(m.source) + '</div>' +
+        '<div class="thumb-row">' +
+          (m.imageUrl ? '<img src="' + escapeHtml(m.imageUrl) + '" alt="' + escapeHtml(m.instrumentName || m.title) + '" class="thumb-sm" loading="lazy">' : '') +
+          '<div>' +
+            '<strong>' + escapeHtml(m.title) + '</strong>' +
+            '<div class="tiny">Họ ' + escapeHtml(m.family) + ' · Cao độ ' + escapeHtml(m.pitch) + ' (' + escapeHtml(m.frequencyHz) + ' Hz) · Nguồn: ' + escapeHtml(m.source) + '</div>' +
+          '</div>' +
         '</div>' +
         '<div class="row">' +
           '<button type="button" class="btn btn-dark btn-sm js-play" data-url="' + escapeHtml(m.audioUrl) + '" data-title="' + escapeHtml(m.title) + '">▶ Phát: ' + escapeHtml(m.pitch) + '</button>' +

@@ -33,7 +33,7 @@ const QUALITY_TAGS: QualityTag[] = [
 function toFriendlyErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err || '');
   if (raw.includes('Missing or insufficient permissions') || raw.includes('permission-denied')) {
-    return 'Tài khoản hiện tại chưa đủ quyền ghi đánh giá cho mẫu này. Vui lòng đảm bảo bạn đã đăng nhập Google đã xác minh email và thử lại.';
+    return 'Tài khoản hiện tại (hoặc tài khoản Khách) chưa có quyền ghi đánh giá. Vui lòng đăng nhập bằng Email, Google hoặc GitHub để đánh giá.';
   }
   if (raw.trim().startsWith('{')) {
     try {
@@ -280,7 +280,7 @@ export function SampleDetailDrawer({
                 placeholder={
                   isSignedIn
                     ? 'Chia sẻ nhận xét về độ sạch tạp âm, độ ngân, độ chuẩn cao độ...'
-                    : 'Đăng nhập Google để gửi bình luận và đánh giá chất lượng âm thanh...'
+                    : 'Đăng nhập tài khoản (Email / Google / GitHub) để gửi bình luận và đánh giá...'
                 }
                 className="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900"
               />
@@ -314,7 +314,7 @@ export function SampleDetailDrawer({
                   onClick={onRequestSignIn}
                   className="px-4 py-2 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors"
                 >
-                  Đăng nhập Google để đánh giá
+                  Đăng nhập để đánh giá
                 </button>
               )}
             </div>

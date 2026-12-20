@@ -13,6 +13,7 @@ export type ActiveSection =
 export interface NavItem {
   id: ActiveSection;
   label: string;
+  locked?: boolean;
 }
 
 /**
@@ -39,23 +40,19 @@ export class WebController {
     return mode === 'register' ? '/dang-ky' : '/dang-nhap';
   }
 
-  static getNavigationItems(isAdmin: boolean): NavItem[] {
-    if (isAdmin) {
-      return [
-        { id: 'home', label: 'Trang chủ' },
-        { id: 'library', label: 'Kho âm thanh' },
-        { id: 'ai-search', label: 'Nhận diện AI' },
-        { id: 'compare', label: 'So sánh A/B' },
-        { id: 'admin', label: 'Quản trị' },
-      ];
-    }
-    return [
+  static getNavigationItems(isAdmin: boolean, isRegisteredUser = isAdmin): NavItem[] {
+    const locked = !isAdmin && !isRegisteredUser;
+    const items: NavItem[] = [
       { id: 'home', label: 'Trang chủ' },
       { id: 'library', label: 'Kho âm thanh' },
-      { id: 'ai-search', label: 'Nhận diện AI' },
-      { id: 'compare', label: 'So sánh A/B' },
-      { id: 'contribute', label: 'Đóng góp' },
+      { id: 'ai-search', label: 'Nhận diện AI', locked },
+      { id: 'compare', label: 'So sánh A/B', locked },
+      { id: 'contribute', label: 'Đóng góp', locked },
     ];
+    if (isAdmin) {
+      items.push({ id: 'admin', label: 'Quản trị' });
+    }
+    return items;
   }
 
   static buildLibraryViewModel(

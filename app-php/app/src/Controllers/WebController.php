@@ -79,9 +79,45 @@ final class WebController
         }
 
         $user = $this->auth->currentUser();
+        $isGuest = $this->auth->isGuest();
+        $isRegisteredUser = $this->auth->isRegisteredUser();
         $isAdmin = $this->auth->isAdmin();
         $csrf = AppHelper::csrfToken();
         $published = $this->samples->filterPublished();
+
+        $restrictedRoutes = ['search', 'compare', 'contribute'];
+        if (in_array($route, $restrictedRoutes, true) && !$isRegisteredUser) {
+            $lockedTitle = match ($route) {
+                'search' => 'Nhận diện giai điệu AI',
+                'compare' => 'So sánh âm sắc A/B',
+                default => 'Đóng góp âm mẫu mới',
+            };
+            $pageTitle = $lockedTitle;
+            $lockedBanner = AppHelper::asset('images/hero_acoustic_studio_1797564713508.jpg');
+            ob_start();
+            ?>
+            <section class="card locked-card">
+              <img src="<?= AppHelper::e($lockedBanner) ?>" alt="Phòng thu Âm Sắc Studio" class="locked-banner">
+              <div class="locked-body">
+                <div class="lock-ico" aria-hidden="true">🔒</div>
+                <h1><?= AppHelper::e($lockedTitle) ?> dành cho thành viên đã đăng nhập</h1>
+                <p class="muted small" style="max-width:560px;margin:0 auto">
+                  <?= $isGuest
+                    ? 'Bạn đang dùng tài khoản Khách nên chỉ có quyền xem và nghe kho âm thanh. Vui lòng đăng nhập hoặc đăng ký tài khoản để mở khóa tính năng này.'
+                    : 'Tài khoản Khách chỉ được xem và nghe kho âm thanh. Vui lòng đăng nhập hoặc đăng ký tài khoản để dùng Nhận diện AI, So sánh A/B, Đánh giá và Đóng góp.' ?>
+                </p>
+                <div class="row" style="justify-content:center;margin-top:8px">
+                  <a href="<?= AppHelper::e(AppHelper::url('login')) ?>" class="btn btn-dark">Đăng nhập tài khoản</a>
+                  <a href="<?= AppHelper::e(AppHelper::url('register')) ?>" class="btn btn-amber">Đăng ký mới</a>
+                  <a href="<?= AppHelper::e(AppHelper::url('library')) ?>" class="btn btn-out">Mở Kho âm thanh</a>
+                </div>
+              </div>
+            </section>
+            <?php
+            $contentHtml = (string) ob_get_clean();
+            require $this->templatesDir . '/layout.php';
+            return;
+        }
 
         switch ($route) {
             case 'library':
@@ -188,6 +224,9 @@ final class WebController
 
     private function handleApiAiRecognize(): void
     {
+        if (!$this->auth->isRegisteredUser()) {
+            AppHelper::jsonResponse(['error' => 'Tài khoản Khách không có quyền dùng Nhận diện AI. Vui lòng đăng nhập tài khoản.'], 403);
+        }
         $body = AppHelper::readJsonBody();
         if (!AppHelper::csrfValid(AppHelper::requestCsrfToken($body))) {
             AppHelper::jsonResponse(['error' => 'Phiên làm việc không hợp lệ (CSRF).'], 403);
@@ -220,6 +259,9 @@ final class WebController
 
     private function handleApiAiRetry(): void
     {
+        if (!$this->auth->isRegisteredUser()) {
+            AppHelper::jsonResponse(['error' => 'Tài khoản Khách không có quyền dùng Nhận diện AI. Vui lòng đăng nhập tài khoản.'], 403);
+        }
         $body = AppHelper::readJsonBody();
         if (!AppHelper::csrfValid(AppHelper::requestCsrfToken($body))) {
             AppHelper::jsonResponse(['error' => 'Phiên làm việc không hợp lệ (CSRF).'], 403);
@@ -240,6 +282,9 @@ final class WebController
 
     private function handleApiFeedback(): void
     {
+        if (!$this->auth->isRegisteredUser()) {
+            AppHelper::jsonResponse(['error' => 'Vui lòng đăng nhập tài khoản để gửi phản hồi kết quả AI.'], 403);
+        }
         $body = AppHelper::readJsonBody();
         if (!AppHelper::csrfValid(AppHelper::requestCsrfToken($body))) {
             AppHelper::jsonResponse(['error' => 'Phiên làm việc không hợp lệ (CSRF).'], 403);
@@ -266,8 +311,8 @@ final class WebController
         $isAdmin = $this->auth->isAdmin();
 
         if ($action === 'submit_comment') {
-            if ($user === null) {
-                return ['Vui lòng đăng nhập để gửi đánh giá.', 'error'];
+            if (!$this->auth->isRegisteredUser()) {
+                return ['Tài khoản Khách chỉ được xem và nghe. Vui lòng đăng nhập tài khoản để đánh giá.', 'error'];
             }
             $sampleId = trim((string) ($_POST['sample_id'] ?? ''));
             $content = trim((string) ($_POST['content'] ?? ''));
@@ -294,8 +339,8 @@ final class WebController
         }
 
         if ($action === 'create_sample' && ($route === 'contribute' || ($route === 'admin' && $isAdmin))) {
-            if ($user === null) {
-                return ['Vui lòng đăng nhập trước khi đóng góp mẫu.', 'error'];
+            if (!$this->auth->isRegisteredUser()) {
+                return ['Tài khoản Khách không có quyền đóng góp mẫu. Vui lòng đăng nhập tài khoản.', 'error'];
             }
             try {
                 $title = trim((string) ($_POST['title'] ?? ''));

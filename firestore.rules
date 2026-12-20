@@ -24,6 +24,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isRegisteredUser() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     function isVerifiedUser() {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
@@ -199,7 +203,7 @@ service cloud.firestore {
         isAdmin() ||
         (isSignedIn() && existing().uploaderId == request.auth.uid);
       allow create: if isValidId(sampleId)
-        && isSignedIn()
+        && isRegisteredUser()
         && isValidSample(incoming())
         && incoming().id == sampleId
         && incoming().createdAt == request.time
@@ -226,6 +230,7 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (
+            isRegisteredUser() &&
             existing().uploaderId == request.auth.uid &&
             existing().status == 'pending' &&
             incoming().status == 'pending' &&
@@ -245,6 +250,7 @@ service cloud.firestore {
             incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount', 'updatedAt'])
           ) ||
           (
+            isRegisteredUser() &&
             existing().status == 'published' &&
             incoming().ratingCount == existing().ratingCount + 1 &&
             incoming().ratingSum >= existing().ratingSum + 1 &&
@@ -266,7 +272,7 @@ service cloud.firestore {
         isAdmin() ||
         (isSignedIn() && existing().authorId == request.auth.uid);
       allow create: if isValidId(commentId)
-        && isSignedIn()
+        && isRegisteredUser()
         && isValidComment(incoming())
         && incoming().id == commentId
         && incoming().authorId == request.auth.uid
@@ -274,7 +280,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(commentId)
-        && isSignedIn()
+        && isRegisteredUser()
         && isValidComment(incoming())
         && incoming().id == existing().id
         && incoming().sampleId == existing().sampleId
@@ -296,7 +302,7 @@ service cloud.firestore {
         );
       allow delete: if isValidId(commentId) && (
         isAdmin() ||
-        (isSignedIn() && existing().authorId == request.auth.uid)
+        (isRegisteredUser() && existing().authorId == request.auth.uid)
       );
     }
 
@@ -309,7 +315,7 @@ service cloud.firestore {
       allow list: if isAdmin() ||
         (isSignedIn() && existing().reporterId == request.auth.uid);
       allow create: if isValidId(feedbackId)
-        && isSignedIn()
+        && isRegisteredUser()
         && isValidFeedback(incoming())
         && incoming().id == feedbackId
         && incoming().reporterId == request.auth.uid
