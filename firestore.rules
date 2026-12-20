@@ -153,7 +153,7 @@ service cloud.firestore {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
       allow create: if isValidId(userId)
-        && isVerifiedUser()
+        && isSignedIn()
         && isValidUserProfile(incoming())
         && incoming().uid == userId
         && incoming().createdAt == request.time
@@ -163,7 +163,7 @@ service cloud.firestore {
           isAdmin()
         );
       allow update: if isValidId(userId)
-        && isVerifiedUser()
+        && isSignedIn()
         && isValidUserProfile(incoming())
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
@@ -199,7 +199,7 @@ service cloud.firestore {
         isAdmin() ||
         (isSignedIn() && existing().uploaderId == request.auth.uid);
       allow create: if isValidId(sampleId)
-        && isVerifiedUser()
+        && isSignedIn()
         && isValidSample(incoming())
         && incoming().id == sampleId
         && incoming().createdAt == request.time
@@ -217,7 +217,7 @@ service cloud.firestore {
           )
         );
       allow update: if isValidId(sampleId)
-        && isVerifiedUser()
+        && isSignedIn()
         && isValidSample(incoming())
         && incoming().id == existing().id
         && incoming().uploaderId == existing().uploaderId
@@ -266,7 +266,7 @@ service cloud.firestore {
         isAdmin() ||
         (isSignedIn() && existing().authorId == request.auth.uid);
       allow create: if isValidId(commentId)
-        && isVerifiedUser()
+        && isSignedIn()
         && isValidComment(incoming())
         && incoming().id == commentId
         && incoming().authorId == request.auth.uid
@@ -274,7 +274,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(commentId)
-        && isVerifiedUser()
+        && isSignedIn()
         && isValidComment(incoming())
         && incoming().id == existing().id
         && incoming().sampleId == existing().sampleId
@@ -296,7 +296,7 @@ service cloud.firestore {
         );
       allow delete: if isValidId(commentId) && (
         isAdmin() ||
-        (isVerifiedUser() && existing().authorId == request.auth.uid)
+        (isSignedIn() && existing().authorId == request.auth.uid)
       );
     }
 
@@ -309,7 +309,7 @@ service cloud.firestore {
       allow list: if isAdmin() ||
         (isSignedIn() && existing().reporterId == request.auth.uid);
       allow create: if isValidId(feedbackId)
-        && isVerifiedUser()
+        && isSignedIn()
         && isValidFeedback(incoming())
         && incoming().id == feedbackId
         && incoming().reporterId == request.auth.uid
@@ -335,7 +335,7 @@ service cloud.firestore {
       allow list: if isAdmin() ||
         (isSignedIn() && existing().userId == request.auth.uid);
       allow create: if isValidId(eventId)
-        && isVerifiedUser()
+        && isSignedIn()
         && isValidAnalyticsEvent(incoming())
         && incoming().id == eventId
         && incoming().userId == request.auth.uid

@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInAnonymously,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
   type User as FirebaseUser,
 } from 'firebase/auth';
 import {
@@ -30,8 +36,10 @@ import {
   auth,
   BOOTSTRAPPED_ADMIN_EMAIL,
   db,
+  githubProvider,
   googleProvider,
   handleFirestoreError,
+  mapAuthError,
   OperationType,
 } from './lib/firebase.ts';
 import {
@@ -67,17 +75,24 @@ import { SearchTemplate } from './templates/SearchTemplate.tsx';
 import { AdminTemplate } from './templates/AdminTemplate.tsx';
 
 export default function App() {
-  // Navigation & UI state
-  const [activeSection, setActiveSection] = useState<ActiveSection>('home');
-  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const pendingRegistrationRef = useRef<{ displayName: string; favoriteFamily: InstrumentFamily } | null>(null);
+  // Navigation & UI state (sync directly with /dang-nhap and /dang-ky standalone auth routes)
+  const [activeSection, setActiveSection] = useState<ActiveSection>(() => {
+    const p = window.location.pathname.toLowerCase();
+    if (p === '/dang-nhap' || p === '/dang-ky') return 'auth';
+    return 'home';
+  });
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>(() => {
+    const p = window.location.pathname.toLowerCase();
+    return p === '/dang-ky' ? 'register' : 'login';
+  });
+  const pendingRegistrationRef = useRef<{ displayName?: string; favoriteFamily: InstrumentFamily } | null>(null);
 
   // Auth & RBAC state
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const isSignedIn = Boolean(firebaseUser);
   const isAdmin = Boolean(
@@ -149,7 +164,7 @@ export default function App() {
             family: sample?.family,
           }),
         });
-        if (firebaseUser && firebaseUser.emailVerified) {
+        if (firebaseUser) {
           const id = `evt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
           const dayKey = new Date().toISOString().slice(0, 10);
           await setDoc(doc(db, 'analytics_events', id), {
@@ -347,7 +362,7 @@ export default function App() {
           const resolvedDisplayName =
             pendingReg?.displayName ||
             user.displayName ||
-            user.email?.split('@')[0] ||
+            (user.isAnonymous ? 'Khách trải nghiệm' : user.email?.split('@')[0]) ||
             'Thành viên';
           pendingRegistrationRef.current = null;
           const newProfile = {
@@ -391,7 +406,15 @@ export default function App() {
           await ensureSeededInFirestore(user);
         }
         setAuthReady(true);
-        setActiveSection((prev) => (prev === 'auth' ? 'home' : prev));
+        setActiveSection((prev) => {
+          if (prev === 'auth') {
+            if (window.location.pathname === '/dang-nhap' || window.location.pathname === '/dang-ky') {
+              window.history.replaceState({}, '', '/');
+            }
+            return 'home';
+          }
+          return prev;
+        });
         await loadCatalogData(user, adminFlag);
       } catch (err) {
         console.error('Auth profile sync error:', err);
@@ -403,6 +426,24 @@ export default function App() {
     return () => unsub();
   }, [ensureSeededInFirestore, loadCatalogData]);
 
+  // Support browser back/forward navigation for standalone /dang-nhap and /dang-ky routes
+  useEffect(() => {
+    const handlePopState = () => {
+      const p = window.location.pathname.toLowerCase();
+      if (p === '/dang-nhap') {
+        setAuthInitialMode('login');
+        setActiveSection('auth');
+      } else if (p === '/dang-ky') {
+        setAuthInitialMode('register');
+        setActiveSection('auth');
+      } else {
+        setActiveSection((prev) => (prev === 'auth' ? 'home' : prev));
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // Guard: strictly prevent non-admins from staying on admin page
   useEffect(() => {
     if (authReady && activeSection === 'admin' && !isAdmin) {
@@ -410,45 +451,131 @@ export default function App() {
     }
   }, [activeSection, authReady, isAdmin]);
 
-  const openAuthPage = useCallback((mode: 'login' | 'register' = 'login') => {
-    setAuthError(null);
-    setAuthInitialMode(mode);
-    setActiveSection('auth');
-    setMobileMenuOpen(false);
+  const navigateToSection = useCallback((section: ActiveSection) => {
+    if (section !== 'auth') {
+      if (window.location.pathname === '/dang-nhap' || window.location.pathname === '/dang-ky') {
+        window.history.pushState({}, '', '/');
+      }
+    }
+    setActiveSection(section);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleSignIn = async () => {
+  const openAuthPage = useCallback((mode: 'login' | 'register' = 'login') => {
     setAuthError(null);
+    setAuthNotice(null);
+    setAuthInitialMode(mode);
+    setActiveSection('auth');
+    const targetPath = mode === 'register' ? '/dang-ky' : '/dang-nhap';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleAuthModeChange = useCallback((mode: 'login' | 'register') => {
+    setAuthInitialMode(mode);
+    const targetPath = mode === 'register' ? '/dang-ky' : '/dang-nhap';
+    if (window.location.pathname !== targetPath) {
+      window.history.replaceState({}, '', targetPath);
+    }
+  }, []);
+
+  const handleEmailLogin = async (credentials: { email: string; password: string }) => {
+    setAuthError(null);
+    setAuthNotice(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithEmailAndPassword(auth, credentials.email, credentials.password);
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Đăng nhập Google chưa hoàn tất.'
-      );
+      setAuthError(mapAuthError(err, 'Email/Password'));
     }
   };
 
-  const handleRegisterWithGoogle = async (details: {
+  const handleEmailRegister = async (details: {
     displayName: string;
+    email: string;
+    password: string;
     favoriteFamily: InstrumentFamily;
   }) => {
     setAuthError(null);
-    pendingRegistrationRef.current = details;
+    setAuthNotice(null);
+    pendingRegistrationRef.current = {
+      displayName: details.displayName,
+      favoriteFamily: details.favoriteFamily,
+    };
     setFamilyFilter(details.favoriteFamily);
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, details.email, details.password);
+      await updateProfile(cred.user, { displayName: details.displayName }).catch(() => {});
+      await sendEmailVerification(cred.user).catch(() => {});
+    } catch (err) {
+      pendingRegistrationRef.current = null;
+      setAuthError(mapAuthError(err, 'Email/Password'));
+    }
+  };
+
+  const handleResetPassword = async (email: string): Promise<boolean> => {
+    setAuthError(null);
+    setAuthNotice(null);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return true;
+    } catch (err) {
+      setAuthError(mapAuthError(err, 'Email/Password'));
+      return false;
+    }
+  };
+
+  const handleGoogleAuth = async (registrationDetails?: {
+    displayName?: string;
+    favoriteFamily: InstrumentFamily;
+  }) => {
+    setAuthError(null);
+    setAuthNotice(null);
+    if (registrationDetails) {
+      pendingRegistrationRef.current = registrationDetails;
+      setFamilyFilter(registrationDetails.favoriteFamily);
+    }
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       pendingRegistrationRef.current = null;
-      setAuthError(
-        err instanceof Error ? err.message : 'Đăng ký với Google chưa hoàn tất.'
-      );
+      setAuthError(mapAuthError(err, 'Google'));
+    }
+  };
+
+  const handleGithubAuth = async (registrationDetails?: {
+    displayName?: string;
+    favoriteFamily: InstrumentFamily;
+  }) => {
+    setAuthError(null);
+    setAuthNotice(null);
+    if (registrationDetails) {
+      pendingRegistrationRef.current = registrationDetails;
+      setFamilyFilter(registrationDetails.favoriteFamily);
+    }
+    try {
+      await signInWithPopup(auth, githubProvider);
+    } catch (err) {
+      pendingRegistrationRef.current = null;
+      setAuthError(mapAuthError(err, 'GitHub'));
+    }
+  };
+
+  const handleAnonymousAuth = async () => {
+    setAuthError(null);
+    setAuthNotice(null);
+    try {
+      await signInAnonymously(auth);
+    } catch (err) {
+      setAuthError(mapAuthError(err, 'Anonymous'));
     }
   };
 
   const handleSignOut = async () => {
     await signOut(auth);
     if (activeSection === 'admin') {
-      setActiveSection('home');
+      navigateToSection('home');
     }
   };
 
@@ -500,8 +627,8 @@ export default function App() {
           if (!isLocalCompare) {
             trackServerEvent('play', sample);
 
-            // Increment playCount in Firestore if sample exists in DB and user is verified
-            if (firebaseUser?.emailVerified && sample.status === 'published') {
+            // Increment playCount in Firestore if sample exists in DB and user is signed in
+            if (firebaseUser && sample.status === 'published') {
               updateDoc(doc(db, 'samples', sample.id), {
                 playCount: increment(1),
                 updatedAt: serverTimestamp(),
@@ -605,7 +732,7 @@ export default function App() {
 
   const handleDownloadSample = async (sample: SoundSample) => {
     trackServerEvent('download', sample);
-    if (firebaseUser?.emailVerified && sample.status === 'published') {
+    if (firebaseUser && sample.status === 'published') {
       updateDoc(doc(db, 'samples', sample.id), {
         downloadCount: increment(1),
         updatedAt: serverTimestamp(),
@@ -912,6 +1039,27 @@ export default function App() {
 
   const navItems = useMemo(() => WebController.getNavigationItems(isAdmin), [isAdmin]);
 
+  // Render Login / Registration as a completely standalone full-screen page
+  if (activeSection === 'auth') {
+    return (
+      <AuthPage
+        initialMode={authInitialMode}
+        authError={authError}
+        authNotice={authNotice}
+        onClearError={() => setAuthError(null)}
+        onClearNotice={() => setAuthNotice(null)}
+        onModeChange={handleAuthModeChange}
+        onEmailLogin={handleEmailLogin}
+        onEmailRegister={handleEmailRegister}
+        onResetPassword={handleResetPassword}
+        onGoogleAuth={handleGoogleAuth}
+        onGithubAuth={handleGithubAuth}
+        onAnonymousAuth={handleAnonymousAuth}
+        onBackHome={() => navigateToSection('home')}
+      />
+    );
+  }
+
   return (
     <>
       {/* Hidden native audio element with real onEnded and onError handlers */}
@@ -925,20 +1073,19 @@ export default function App() {
       <LayoutTemplate
         activeSection={activeSection}
         navItems={navItems}
-        mobileMenuOpen={mobileMenuOpen}
         authReady={authReady}
         isSignedIn={isSignedIn}
         isAdmin={isAdmin}
-        displayName={userProfile?.displayName || firebaseUser?.displayName || 'Thành viên'}
+        displayName={
+          userProfile?.displayName ||
+          firebaseUser?.displayName ||
+          (firebaseUser?.isAnonymous ? 'Khách' : 'Thành viên')
+        }
         authError={authError}
         audioErrorText={audioErrorText}
         audioStatusText={audioStatusText}
         isPlaying={isPlaying}
-        onNavigate={(section) => {
-          setActiveSection(section);
-          setMobileMenuOpen(false);
-        }}
-        onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
+        onNavigate={navigateToSection}
         onOpenAuth={() => openAuthPage('login')}
         onSignOut={handleSignOut}
         onClearAuthError={() => setAuthError(null)}
@@ -1236,17 +1383,6 @@ export default function App() {
           />
         )}
 
-        {/* PAGE 6: DEDICATED LOGIN / REGISTRATION */}
-        {activeSection === 'auth' && (
-          <AuthPage
-            initialMode={authInitialMode}
-            authError={authError}
-            onClearError={() => setAuthError(null)}
-            onGoogleLogin={handleSignIn}
-            onGoogleRegister={handleRegisterWithGoogle}
-            onBackHome={() => setActiveSection('home')}
-          />
-        )}
 
         {/* PAGE 7: ADMIN CONSOLE (ONLY RENDERED WHEN isAdmin === true) */}
         {activeSection === 'admin' && isAdmin && (
