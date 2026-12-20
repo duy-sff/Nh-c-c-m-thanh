@@ -1,0 +1,22 @@
+{
+  "name": "amsac-studio/app-php",
+  "description": "Âm Sắc Studio — Kho âm thanh nhạc cụ chuẩn âm học & nhận diện giai điệu AI (PHP 8+ MVC)",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.0",
+    "ext-json": "*",
+    "ext-mbstring": "*"
+  },
+  "suggest": {
+    "ext-curl": "Cần để gọi API nhận diện giai điệu Gemini AI",
+    "ext-fileinfo": "Cần để kiểm tra định dạng MIME khi tải tệp âm thanh lên"
+  },
+  "autoload": {
+    "classmap": ["src/"]
+  },
+  "scripts": {
+    "start": "php -S 127.0.0.1:8000 -t public public/index.php",
+    "test": "php tests/run_tests.php"
+  }
+}

@@ -1,0 +1,9 @@
+.env
+vendor/
+storage/library/*.json
+storage/library/queries/*.json
+storage/uploads/*
+!storage/library/.gitkeep
+!storage/uploads/.gitkeep
+.DS_Store
+Thumbs.db
