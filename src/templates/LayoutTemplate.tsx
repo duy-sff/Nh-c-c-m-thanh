@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { AlertCircle, LogIn, LogOut, Square, Volume2 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo.tsx';
-import type { ActiveSection, NavItem } from '../controllers/WebController.ts';
+import type { ActiveSection, NavItem } from '../Controllers/WebController.ts';
 
 interface LayoutTemplateProps {
   children: ReactNode;

@@ -9,8 +9,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { SoundSample } from '../types.ts';
-import { SampleRepository } from '../models/SampleRepository.ts';
-import { AudioClassifierService } from '../services/AudioClassifierService.ts';
+import { SampleRepository } from '../Models/SampleRepository.ts';
+import { AudioClassifierService } from '../Services/AudioClassifierService.ts';
 
 export type CompareSourceMode = 'upload' | 'library';
 

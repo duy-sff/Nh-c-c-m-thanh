@@ -11,13 +11,20 @@
   let activeSampleTitle = '';
 
   function setStatus(message, isError) {
+    if (window.AmSacApp && typeof window.AmSacApp.setStatus === 'function') {
+      window.AmSacApp.setStatus(statusBox, message, isError);
+      return;
+    }
     statusBox.textContent = message;
     statusBox.className = isError ? 'status error' : 'status';
   }
 
   function playSample(sample) {
     activeSampleTitle = sample.title;
-    setStatus('Đang phát: ' + sample.title + ' (' + sample.instrumentName + ' · ' + sample.pitch + ')', false);
+    var summary = window.AmSacApp
+      ? window.AmSacApp.formatSampleSummary(sample)
+      : sample.title + ' (' + sample.instrumentName + ' · ' + sample.pitch + ')';
+    setStatus('Đang phát: ' + summary, false);
     audioEl.src = sample.audioUrl;
     audioEl.play().catch(function () {
       // onerror handler reports actual load/decode errors

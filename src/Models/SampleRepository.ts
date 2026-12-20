@@ -14,7 +14,7 @@ export interface InstrumentGroup {
 }
 
 /**
- * SampleRepository (mirrors src/Models/SampleRepository.php in the MVC layout)
+ * SampleRepository (src/Models/SampleRepository.ts)
  * Responsible for querying, sorting, filtering, and grouping sound samples by main instrument.
  */
 export class SampleRepository {
@@ -48,7 +48,6 @@ export class SampleRepository {
       }
     }
 
-    // Sort notes inside each instrument from lowest frequency to highest frequency
     const groups = Array.from(map.values()).map((group) => ({
       ...group,
       notes: [...group.notes].sort((a, b) => a.frequencyHz - b.frequencyHz),

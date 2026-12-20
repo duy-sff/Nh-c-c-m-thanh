@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, Clock, Upload, XCircle } from 'lucide-react';
 import type { InstrumentFamily, SoundSample } from '../types.ts';
 import { INSTRUMENT_FAMILIES } from '../data/seedCatalog.ts';
+import { AudioStorageService } from '../Services/AudioStorageService.ts';
 
 interface ContributeSamplePanelProps {
   isSignedIn: boolean;
@@ -66,18 +67,12 @@ export function ContributeSamplePanel({
     reader.onload = async () => {
       try {
         const base64Data = typeof reader.result === 'string' ? reader.result : '';
-        const resp = await fetch('/api/audio/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            base64Data,
-            mimeType: file.type || 'audio/wav',
-            fileName: file.name,
-          }),
+        const audioUrl = await AudioStorageService.uploadBase64Audio({
+          base64Data,
+          mimeType: file.type || 'audio/wav',
+          fileName: file.name,
         });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || 'Tải tệp lên thất bại.');
-        setUploadedAudioUrl(data.audioUrl);
+        setUploadedAudioUrl(audioUrl);
         setUploadedFileName(file.name);
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : 'Lỗi tải tệp âm thanh.');

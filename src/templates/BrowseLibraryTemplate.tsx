@@ -12,8 +12,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { InstrumentFamily, SampleComment, SoundSample } from '../types.ts';
-import type { InstrumentGroup } from '../models/SampleRepository.ts';
-import { SampleRepository } from '../models/SampleRepository.ts';
+import type { InstrumentGroup } from '../Models/SampleRepository.ts';
+import { SampleRepository } from '../Models/SampleRepository.ts';
 import { getInstrumentImage, INSTRUMENT_FAMILIES } from '../data/seedCatalog.ts';
 import { InstrumentEmblem } from '../components/BrandLogo.tsx';
 

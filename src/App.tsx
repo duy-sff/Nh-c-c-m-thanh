@@ -1,16 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInAnonymously,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User as FirebaseUser,
-} from 'firebase/auth';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -28,27 +17,13 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
-  ArrowRight,
-  AudioWaveform,
-  Music2,
-} from 'lucide-react';
-import {
   auth,
   BOOTSTRAPPED_ADMIN_EMAIL,
   db,
-  githubProvider,
-  googleProvider,
   handleFirestoreError,
-  mapAuthError,
   OperationType,
 } from './lib/firebase.ts';
-import {
-  FAMILY_IMAGE_MAP,
-  HERO_STUDIO_IMAGE,
-  INSTRUMENT_FAMILIES,
-  SEED_COMMENTS,
-  SEED_SAMPLES,
-} from './data/seedCatalog.ts';
+import { SEED_COMMENTS, SEED_SAMPLES } from './data/seedCatalog.ts';
 import type {
   AnalyticsSummary,
   InstrumentFamily,
@@ -59,32 +34,32 @@ import type {
   SoundSample,
   UserProfile,
 } from './types.ts';
-import { InstrumentEmblem } from './components/BrandLogo.tsx';
-import {
-  ABComparePanel,
-  type CompareSourceMode,
-  type ExternalCompareFile,
+import type {
+  CompareSourceMode,
+  ExternalCompareFile,
 } from './components/ABComparePanel.tsx';
 import { SampleDetailDrawer } from './components/SampleDetailDrawer.tsx';
-import { ContributeSamplePanel } from './components/ContributeSamplePanel.tsx';
-import { AuthPage } from './components/AuthPage.tsx';
-import { WebController, type ActiveSection } from './controllers/WebController.ts';
+import { AuthController } from './Controllers/AuthController.ts';
+import { WebController, type ActiveSection } from './Controllers/WebController.ts';
+import { UserModel } from './Models/UserModel.ts';
+import { AnalyticsService } from './Services/AnalyticsService.ts';
+import { AudioStorageService } from './Services/AudioStorageService.ts';
 import { LayoutTemplate } from './templates/LayoutTemplate.tsx';
+import { HomeTemplate } from './templates/HomeTemplate.tsx';
 import { BrowseLibraryTemplate } from './templates/BrowseLibraryTemplate.tsx';
 import { SearchTemplate } from './templates/SearchTemplate.tsx';
+import { CompareTemplate } from './templates/CompareTemplate.tsx';
+import { ContributeTemplate } from './templates/ContributeTemplate.tsx';
+import { AuthTemplate } from './templates/AuthTemplate.tsx';
 import { AdminTemplate } from './templates/AdminTemplate.tsx';
 
 export default function App() {
   // Navigation & UI state (sync directly with /dang-nhap and /dang-ky standalone auth routes)
-  const [activeSection, setActiveSection] = useState<ActiveSection>(() => {
-    const p = window.location.pathname.toLowerCase();
-    if (p === '/dang-nhap' || p === '/dang-ky') return 'auth';
-    return 'home';
-  });
-  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>(() => {
-    const p = window.location.pathname.toLowerCase();
-    return p === '/dang-ky' ? 'register' : 'login';
-  });
+  const initialRoute = useMemo(() => WebController.resolveRouteFromPath(window.location.pathname), []);
+  const [activeSection, setActiveSection] = useState<ActiveSection>(initialRoute.section);
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>(
+    initialRoute.authMode
+  );
   const pendingRegistrationRef = useRef<{ displayName?: string; favoriteFamily: InstrumentFamily } | null>(null);
 
   // Auth & RBAC state
@@ -95,10 +70,12 @@ export default function App() {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const isSignedIn = Boolean(firebaseUser);
-  const isAdmin = Boolean(
-    userProfile?.role === 'admin' ||
-      (firebaseUser?.email === BOOTSTRAPPED_ADMIN_EMAIL && firebaseUser?.emailVerified)
-  );
+  const isAdmin = UserModel.isAdminAccount({
+    profile: userProfile,
+    email: firebaseUser?.email,
+    emailVerified: firebaseUser?.emailVerified,
+    bootstrappedAdminEmail: BOOTSTRAPPED_ADMIN_EMAIL,
+  });
 
   // Data collections
   const [samples, setSamples] = useState<SoundSample[]>(SEED_SAMPLES);
@@ -140,30 +117,16 @@ export default function App() {
   );
   const [audioErrorText, setAudioErrorText] = useState<string | null>(null);
 
-  // Track server-side visit once on mount
+  // Track server-side telemetry via AnalyticsService
   const fetchAnalyticsSummary = useCallback(async () => {
-    try {
-      const res = await fetch('/api/analytics/summary');
-      if (res.ok) {
-        const data = (await res.json()) as AnalyticsSummary;
-        setAnalytics(data);
-      }
-    } catch {
-      // Non-blocking telemetry
-    }
+    const data = await AnalyticsService.fetchSummary();
+    if (data) setAnalytics(data);
   }, []);
 
   const trackServerEvent = useCallback(
     async (eventType: 'visit' | 'play' | 'download' | 'ai_search', sample?: SoundSample) => {
       try {
-        await fetch('/api/analytics/track', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            eventType,
-            family: sample?.family,
-          }),
-        });
+        await AnalyticsService.trackEvent(eventType, sample?.family);
         if (firebaseUser) {
           const id = `evt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
           const dayKey = new Date().toISOString().slice(0, 10);
@@ -429,12 +392,9 @@ export default function App() {
   // Support browser back/forward navigation for standalone /dang-nhap and /dang-ky routes
   useEffect(() => {
     const handlePopState = () => {
-      const p = window.location.pathname.toLowerCase();
-      if (p === '/dang-nhap') {
-        setAuthInitialMode('login');
-        setActiveSection('auth');
-      } else if (p === '/dang-ky') {
-        setAuthInitialMode('register');
+      const route = WebController.resolveRouteFromPath(window.location.pathname);
+      if (route.section === 'auth') {
+        setAuthInitialMode(route.authMode);
         setActiveSection('auth');
       } else {
         setActiveSection((prev) => (prev === 'auth' ? 'home' : prev));
@@ -466,7 +426,7 @@ export default function App() {
     setAuthNotice(null);
     setAuthInitialMode(mode);
     setActiveSection('auth');
-    const targetPath = mode === 'register' ? '/dang-ky' : '/dang-nhap';
+    const targetPath = WebController.getAuthPath(mode);
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
@@ -475,7 +435,7 @@ export default function App() {
 
   const handleAuthModeChange = useCallback((mode: 'login' | 'register') => {
     setAuthInitialMode(mode);
-    const targetPath = mode === 'register' ? '/dang-ky' : '/dang-nhap';
+    const targetPath = WebController.getAuthPath(mode);
     if (window.location.pathname !== targetPath) {
       window.history.replaceState({}, '', targetPath);
     }
@@ -485,9 +445,9 @@ export default function App() {
     setAuthError(null);
     setAuthNotice(null);
     try {
-      await signInWithEmailAndPassword(auth, credentials.email, credentials.password);
+      await AuthController.loginWithEmail(credentials.email, credentials.password);
     } catch (err) {
-      setAuthError(mapAuthError(err, 'Email/Password'));
+      setAuthError(err instanceof Error ? err.message : 'Đăng nhập chưa hoàn tất.');
     }
   };
 
@@ -505,12 +465,10 @@ export default function App() {
     };
     setFamilyFilter(details.favoriteFamily);
     try {
-      const cred = await createUserWithEmailAndPassword(auth, details.email, details.password);
-      await updateProfile(cred.user, { displayName: details.displayName }).catch(() => {});
-      await sendEmailVerification(cred.user).catch(() => {});
+      await AuthController.registerWithEmail(details);
     } catch (err) {
       pendingRegistrationRef.current = null;
-      setAuthError(mapAuthError(err, 'Email/Password'));
+      setAuthError(err instanceof Error ? err.message : 'Đăng ký chưa hoàn tất.');
     }
   };
 
@@ -518,10 +476,10 @@ export default function App() {
     setAuthError(null);
     setAuthNotice(null);
     try {
-      await sendPasswordResetEmail(auth, email);
+      await AuthController.sendPasswordReset(email);
       return true;
     } catch (err) {
-      setAuthError(mapAuthError(err, 'Email/Password'));
+      setAuthError(err instanceof Error ? err.message : 'Không thể gửi email đặt lại mật khẩu.');
       return false;
     }
   };
@@ -537,10 +495,10 @@ export default function App() {
       setFamilyFilter(registrationDetails.favoriteFamily);
     }
     try {
-      await signInWithPopup(auth, googleProvider);
+      await AuthController.signInWithGoogle();
     } catch (err) {
       pendingRegistrationRef.current = null;
-      setAuthError(mapAuthError(err, 'Google'));
+      setAuthError(err instanceof Error ? err.message : 'Đăng nhập Google chưa hoàn tất.');
     }
   };
 
@@ -555,10 +513,10 @@ export default function App() {
       setFamilyFilter(registrationDetails.favoriteFamily);
     }
     try {
-      await signInWithPopup(auth, githubProvider);
+      await AuthController.signInWithGithub();
     } catch (err) {
       pendingRegistrationRef.current = null;
-      setAuthError(mapAuthError(err, 'GitHub'));
+      setAuthError(err instanceof Error ? err.message : 'Đăng nhập GitHub chưa hoàn tất.');
     }
   };
 
@@ -566,14 +524,14 @@ export default function App() {
     setAuthError(null);
     setAuthNotice(null);
     try {
-      await signInAnonymously(auth);
+      await AuthController.signInAsGuest();
     } catch (err) {
-      setAuthError(mapAuthError(err, 'Anonymous'));
+      setAuthError(err instanceof Error ? err.message : 'Không thể vào bằng tài khoản Khách.');
     }
   };
 
   const handleSignOut = async () => {
-    await signOut(auth);
+    await AuthController.logout();
     if (activeSection === 'admin') {
       navigateToSection('home');
     }
@@ -742,8 +700,7 @@ export default function App() {
       prev.map((s) => (s.id === sample.id ? { ...s, downloadCount: s.downloadCount + 1 } : s))
     );
 
-    const separator = sample.audioUrl.includes('?') ? '&' : '?';
-    const dlUrl = `${sample.audioUrl}${separator}download=1`;
+    const dlUrl = AudioStorageService.buildDownloadUrl(sample.audioUrl);
     const link = document.createElement('a');
     link.href = dlUrl;
     link.download = `${sample.id}.wav`;
@@ -1039,10 +996,10 @@ export default function App() {
 
   const navItems = useMemo(() => WebController.getNavigationItems(isAdmin), [isAdmin]);
 
-  // Render Login / Registration as a completely standalone full-screen page
+  // Render Login / Registration as a completely standalone full-screen page via AuthTemplate
   if (activeSection === 'auth') {
     return (
-      <AuthPage
+      <AuthTemplate
         initialMode={authInitialMode}
         authError={authError}
         authNotice={authNotice}
@@ -1095,192 +1052,19 @@ export default function App() {
 
         {/* PAGE 1: HOME */}
         {activeSection === 'home' && (
-          <div className="space-y-8">
-            {/* Hero 2-column split */}
-            <section className="bg-white border border-slate-200 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
-                  <p className="text-xs font-medium text-amber-800">
-                    Kho âm mẫu nhạc cụ chuẩn phòng thu · Tìm kiếm âm sắc bằng AI
-                  </p>
-                  <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-tight">
-                    Tìm nhạc cụ qua âm mẫu và nhận diện giai điệu tức thì
-                  </h1>
-                  <p className="text-base text-slate-600 leading-relaxed max-w-xl">
-                    Duyệt kho nốt mẫu theo họ nhạc cụ và cao độ, so sánh trực tiếp hai âm sắc A/B, hoặc tải lên đoạn ghi âm để AI phân tích nhạc cụ và nốt nhạc gần nhất.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('ai-search')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-amber-700 text-white rounded-lg hover:bg-amber-800 transition-colors whitespace-nowrap"
-                  >
-                    <AudioWaveform className="w-4 h-4" />
-                    Tải âm mẫu &amp; Nhận diện AI
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('library')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-white border border-slate-300 text-slate-900 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap"
-                  >
-                    Mở kho âm thanh
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="lg:col-span-6 relative min-h-[260px] bg-slate-900">
-                {!heroImgFailed ? (
-                  <img
-                    src={HERO_STUDIO_IMAGE}
-                    alt="Phòng thu âm nhạc cụ mộc với đàn guitar acoustic, đại dương cầm, kèn đồng và micro thu âm"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImgFailed(true)}
-                    className="w-full h-full lg:h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 p-8 gap-2">
-                    <Music2 className="w-10 h-10 text-amber-500" />
-                    <span className="text-sm font-medium">Phòng thu Âm Sắc Studio</span>
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* 5 Instrument Family Visual Cards */}
-            <section aria-labelledby="family-gallery-heading" className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 id="family-gallery-heading" className="text-lg font-semibold text-slate-900">
-                  Khám phá theo họ nhạc cụ
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFamilyFilter('Tất cả');
-                    setActiveSection('library');
-                  }}
-                  className="text-xs font-medium text-amber-800 hover:underline"
-                >
-                  Xem toàn bộ kho ({publishedSamples.length} mẫu)
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-                {INSTRUMENT_FAMILIES.map((fam) => {
-                  const famNotes = publishedSamples.filter((s) => s.family === fam);
-                  const instCount = new Set(famNotes.map((s) => s.instrumentName.toLowerCase())).size;
-                  const imgBroken = failedFamilyImages[fam];
-
-                  return (
-                    <button
-                      key={fam}
-                      type="button"
-                      onClick={() => {
-                        setFamilyFilter(fam);
-                        setActiveSection('library');
-                      }}
-                      className="group text-left bg-white border border-slate-200 hover:border-amber-700 rounded-xl overflow-hidden transition-colors"
-                    >
-                      <div className="aspect-[4/3] bg-slate-900 relative overflow-hidden">
-                        {!imgBroken ? (
-                          <img
-                            src={FAMILY_IMAGE_MAP[fam]}
-                            alt={`Nhạc cụ họ ${fam}`}
-                            referrerPolicy="no-referrer"
-                            onError={() =>
-                              setFailedFamilyImages((prev) => ({ ...prev, [fam]: true }))
-                            }
-                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-slate-300">
-                            <Music2 className="w-7 h-7" />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex items-end justify-between p-3">
-                          <div>
-                            <p className="text-sm font-semibold text-white">Họ {fam}</p>
-                            <p className="text-xs text-slate-200 font-mono tabular-nums">
-                              {instCount} nhạc cụ · {famNotes.length} nốt
-                            </p>
-                          </div>
-                          <span className="text-amber-400">
-                            <InstrumentEmblem family={fam} className="w-5 h-5" />
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Quick Home Feature Pathways */}
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4">
-                <div className="space-y-1.5">
-                  <h3 className="text-base font-semibold text-slate-900">
-                    Nhận diện giai điệu AI
-                  </h3>
-                  <p className="text-sm text-slate-600">
-                    Tải lên file âm thanh hoặc ghi âm nốt nhạc để AI xác định nhạc cụ và đối chiếu kho mẫu.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('ai-search')}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-800 hover:text-amber-900"
-                >
-                  Mở trang Nhận diện AI
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4">
-                <div className="space-y-1.5">
-                  <h3 className="text-base font-semibold text-slate-900">
-                    So sánh âm sắc A/B
-                  </h3>
-                  <p className="text-sm text-slate-600">
-                    Chọn hai mẫu bất kỳ để nghe đối chiếu trực tiếp hoặc phát nối tiếp tự động.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('compare')}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-800 hover:text-amber-900"
-                >
-                  Mở trang So sánh A/B
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4">
-                <div className="space-y-1.5">
-                  <h3 className="text-base font-semibold text-slate-900">
-                    {isSignedIn ? 'Đóng góp âm mẫu mới' : 'Tài khoản & Cộng đồng'}
-                  </h3>
-                  <p className="text-sm text-slate-600">
-                    {isSignedIn
-                      ? 'Tải lên mẫu thu của bạn để chia sẻ cùng cộng đồng và đánh giá chất lượng âm thanh.'
-                      : 'Đăng nhập hoặc đăng ký hồ sơ để bình luận, chấm sao chất lượng và đóng góp mẫu.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    isSignedIn ? setActiveSection('contribute') : openAuthPage('register')
-                  }
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-800 hover:text-amber-900"
-                >
-                  {isSignedIn ? 'Đi tới trang Đóng góp' : 'Đăng nhập / Đăng ký'}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </section>
-          </div>
+          <HomeTemplate
+            publishedSamples={publishedSamples}
+            isSignedIn={isSignedIn}
+            heroImgFailed={heroImgFailed}
+            failedFamilyImages={failedFamilyImages}
+            onHeroImgError={() => setHeroImgFailed(true)}
+            onFamilyImgError={(fam) =>
+              setFailedFamilyImages((prev) => ({ ...prev, [fam]: true }))
+            }
+            onNavigate={navigateToSection}
+            onSelectFamily={setFamilyFilter}
+            onOpenRegister={() => openAuthPage('register')}
+          />
         )}
 
         {/* PAGE 2: SOUND SAMPLE LIBRARY (Grouped instrument frames with note selectors) */}
@@ -1349,7 +1133,7 @@ export default function App() {
 
         {/* PAGE 4: A/B COMPARE STUDIO */}
         {activeSection === 'compare' && (
-          <ABComparePanel
+          <CompareTemplate
             samples={publishedSamples}
             sampleAId={sampleAId}
             sampleBId={sampleBId}
@@ -1374,7 +1158,7 @@ export default function App() {
 
         {/* PAGE 5: USER CONTRIBUTE */}
         {activeSection === 'contribute' && (
-          <ContributeSamplePanel
+          <ContributeTemplate
             isSignedIn={isSignedIn}
             isAdmin={isAdmin}
             userSamples={userContributedSamples}

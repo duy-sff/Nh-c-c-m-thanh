@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { AIRecognitionResult, InstrumentFamily, SoundSample } from '../types.ts';
 import { INSTRUMENT_FAMILIES } from '../data/seedCatalog.ts';
-import { AudioClassifierService } from '../services/AudioClassifierService.ts';
+import { AudioClassifierService } from '../Services/AudioClassifierService.ts';
 
 interface AISearchPanelProps {
   samples: SoundSample[];

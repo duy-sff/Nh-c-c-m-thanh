@@ -9,7 +9,7 @@ export interface RecognitionRequestPayload {
 }
 
 /**
- * AudioClassifierService (mirrors src/Services/AudioClassifierService.php in the MVC layout)
+ * AudioClassifierService (src/Services/AudioClassifierService.ts)
  * Handles client-side audio inspection and server API communication for Gemini AI recognition.
  */
 export class AudioClassifierService {

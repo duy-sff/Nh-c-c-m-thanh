@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import type { AnalyticsSummary, DailyAnalyticsPoint, InstrumentFamily } from './src/types.ts';
 import { SEED_SAMPLES } from './src/data/seedCatalog.ts';
-import { SampleRepository } from './src/models/SampleRepository.ts';
+import { SampleRepository } from './src/Models/SampleRepository.ts';
 
 dotenv.config();
 

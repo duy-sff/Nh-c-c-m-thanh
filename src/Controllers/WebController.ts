@@ -1,5 +1,5 @@
 import type { InstrumentFamily, SoundSample } from '../types.ts';
-import { SampleRepository, type InstrumentGroup } from '../models/SampleRepository.ts';
+import { SampleRepository, type InstrumentGroup } from '../Models/SampleRepository.ts';
 
 export type ActiveSection =
   | 'home'
@@ -16,10 +16,29 @@ export interface NavItem {
 }
 
 /**
- * WebController (mirrors src/Controllers/WebController.php in the MVC layout)
- * Coordinates role-based navigation routes and prepares catalog view models for templates.
+ * WebController (src/Controllers/WebController.ts)
+ * Coordinates role-based navigation, standalone route mapping (/dang-nhap, /dang-ky),
+ * and prepares catalog view models for templates.
  */
 export class WebController {
+  static resolveRouteFromPath(pathname: string): {
+    section: ActiveSection;
+    authMode: 'login' | 'register';
+  } {
+    const normalized = pathname.toLowerCase();
+    if (normalized === '/dang-ky') {
+      return { section: 'auth', authMode: 'register' };
+    }
+    if (normalized === '/dang-nhap') {
+      return { section: 'auth', authMode: 'login' };
+    }
+    return { section: 'home', authMode: 'login' };
+  }
+
+  static getAuthPath(mode: 'login' | 'register'): string {
+    return mode === 'register' ? '/dang-ky' : '/dang-nhap';
+  }
+
   static getNavigationItems(isAdmin: boolean): NavItem[] {
     if (isAdmin) {
       return [
